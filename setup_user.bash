@@ -120,7 +120,7 @@ fi
 
 if [[ "${INSTALL_HOMELAB}" == "true" ]]; then
   echo -e "${BLUE}Installing homelab utilities...${NC}"
-  sudo apt install -y openssh-server avahi-daemon avahi-utils sshfs qemu-guest-agent cifs-utils
+  sudo apt install -y openssh-server avahi-daemon avahi-utils sshfs qemu-guest-agent nfs-common
 fi
 
 if [[ "${INSTALL_DOCKER}" == "true" ]]; then
@@ -139,22 +139,17 @@ if [[ "${INSTALL_DOCKER}" == "true" ]]; then
   sudo usermod -aG docker "$USERNAME"
 fi
 
-mkdir "/home/$USERNAME/bin"
+mkdir -p "/home/$USERNAME/bin"
 give_to_user "/home/$USERNAME/bin"
 
 if [[ "${ADD_NAS}" == "true" ]]; then
-  cp ".smbcredentials" "/home/$USERNAME/.smbcredentials"
   cp "mount-nas.bash.template" "/home/$USERNAME/bin/mount-nas.bash.template"
-  cp "unmount-nas.bash.template" "/home/$USERNAME/bin/unmount-nas.bash.template"
 
-  give_to_user "/home/$USERNAME/.smbcredentials"
   give_to_user "/home/$USERNAME/bin/mount-nas.bash.template"
-  give_to_user "/home/$USERNAME/bin/unmount-nas.bash.template"
 
   chmod +x "/home/$USERNAME/bin/mount-nas.sh"
-  chmod +x "/home/$USERNAME/bin/unmount-nas.sh"
 
-  echo -e "${GREEN}You will want to change the NAS directories mounted in ~/bin/mount-nas.bash.template and ~/bin/unmount-nas.bash.template.${NC}"
+  echo -e "${GREEN}You will want to change the NAS directories mounted in ~/bin/mount-nas.bash.template.${NC}"
 fi
 
 if [[ "${ADD_BASH}" == "true" ]]; then

@@ -1,3 +1,6 @@
 #!/usr/bin/env bash
 
-sudo mount -t cifs //192.168.1.6/$SHARE_NAME /home/nathan/$MOUNT_PATH -o credentials=/home/nathan/.smbcredentials,uid=1000,gid=1000,vers=3.0
+FOLDER=TODO-REPLACEME
+
+sudo mkdir -p "/mnt/${FOLDER}"
+sudo mount -t nfs -o vers=4.0 192.168.1.6:/volume1/${FOLDER} /mnt/${FOLDER}/
