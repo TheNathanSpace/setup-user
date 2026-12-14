@@ -19,12 +19,24 @@ ensure_apt_updated() {
     fi
 }
 
+join_comma() {
+    (( $# == 0 )) && return
+    local first="$1"
+    shift
+    printf '%s' "$first"
+    printf ', %s' "$@"
+}
+
 prompt_yes_no() {
     local question="$1"
     local variable_name="$2"
+    local details="${3:-}"
     local response
 
     echo -e "${GREEN}${question} (y/n): ${NC}"
+    if [[ -n "$details" ]]; then
+        echo -e "  ${details}"
+    fi
     read -r -p "(y/n): " response </dev/tty
 
     if [[ "$response" == "y" || "$response" == "Y" ]]; then
@@ -111,10 +123,18 @@ if [[ "${CREATE_USER}" == "true" ]]; then
     fi
 fi
 
+PREFERRED_APT_PACKAGES=(
+    sudo vim curl wget git ack tree jq rsync
+    python3 pipx python3-pip python-is-python3 zip unzip
+)
+HOMELAB_APT_PACKAGES=(
+    openssh-server avahi-daemon avahi-utils sshfs qemu-guest-agent nfs-common
+)
+
 prompt_yes_no "Do you want to add all the Bash aliases?" ADD_BASH
-prompt_yes_no "Do you want to install preferred programs?" INSTALL_PROGRAMS
-prompt_yes_no "Do you want to install homelab programs?" INSTALL_HOMELAB
-prompt_yes_no "Do you want to install Docker?" INSTALL_DOCKER
+prompt_yes_no "Do you want to install preferred programs?" INSTALL_PROGRAMS "$(join_comma "${PREFERRED_APT_PACKAGES[@]}" yq Pygments)"
+prompt_yes_no "Do you want to install homelab programs?" INSTALL_HOMELAB "$(join_comma "${HOMELAB_APT_PACKAGES[@]}")"
+prompt_yes_no "Do you want to install Docker?" INSTALL_DOCKER "Docker Engine, CLI, containerd, Buildx, Compose (via get.docker.com)"
 prompt_yes_no "Do you want to add NAS utilities?" ADD_NAS
 prompt_yes_no "Do you want to copy gaming-laptop.local's SSH key to this machine?" ADD_PROXMOX_KEY
 
@@ -143,7 +163,7 @@ if [[ "${INSTALL_PROGRAMS}" == "true" ]]; then
     echo -e "${BLUE}Installing other programs...${NC}"
     ensure_apt_updated
     apt-get upgrade -y
-    apt-get install -y sudo vim curl wget git ack tree jq rsync python3 pipx python3-pip python-is-python3 zip unzip
+    apt-get install -y "${PREFERRED_APT_PACKAGES[@]}"
 
     # Install yq - https://github.com/mikefarah/yq
     ARCH="$(dpkg --print-architecture)"
@@ -192,7 +212,7 @@ fi
 if [[ "${INSTALL_HOMELAB}" == "true" ]]; then
     echo -e "${BLUE}Installing homelab utilities...${NC}"
     ensure_apt_updated
-    apt-get install -y openssh-server avahi-daemon avahi-utils sshfs qemu-guest-agent nfs-common
+    apt-get install -y "${HOMELAB_APT_PACKAGES[@]}"
 fi
 
 if [[ "${INSTALL_DOCKER}" == "true" ]]; then
