@@ -230,6 +230,21 @@ if [[ "${INSTALL_DOCKER}" == "true" ]]; then
     usermod -aG docker "$USERNAME"
 fi
 
+echo -e "${BLUE}Installing Tailscale...${NC}"
+if ! command -v curl &>/dev/null; then
+    ensure_apt_updated
+    apt-get install -y curl
+fi
+
+TAILSCALE_INSTALLED=false
+TAILSCALE_SCRIPT="$(mktemp)"
+if curl -fsSL https://tailscale.com/install.sh -o "$TAILSCALE_SCRIPT" && sh "$TAILSCALE_SCRIPT"; then
+    TAILSCALE_INSTALLED=true
+else
+    echo -e "${RED}Failed to install Tailscale.${NC}" >&2
+fi
+rm -f "$TAILSCALE_SCRIPT"
+
 mkdir -p "/home/$USERNAME/bin"
 give_to_user "/home/$USERNAME/bin"
 
@@ -283,6 +298,11 @@ if [[ "${CLONED_REPO}" == "true" ]]; then
     cd / || true
     echo -e "${BLUE}Deleting ${REPO_DIR}${NC}"
     rm -rf "$REPO_DIR"
+fi
+
+if [[ "${TAILSCALE_INSTALLED}" == "true" ]]; then
+    echo -e "${GREEN}Running 'tailscale up' — open the URL below to authenticate this machine.${NC}"
+    tailscale up </dev/tty
 fi
 
 echo -e "${GREEN}All done! Run 'su - $USERNAME' when ready.${NC}"
